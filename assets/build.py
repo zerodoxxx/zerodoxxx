@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
 """Generate the light and dark SVGs for the profile README."""
 
-# python3 -m venv "$TMPDIR/profile-svg-venv"
-# "$TMPDIR/profile-svg-venv/bin/python" -m pip install fonttools brotli
-# "$TMPDIR/profile-svg-venv/bin/python" assets/build.py
+# python3 -m venv "$TMPDIR/profile-v2-venv"
+# "$TMPDIR/profile-v2-venv/bin/python" -m pip install fonttools brotli
+# "$TMPDIR/profile-v2-venv/bin/python" assets/build.py
 # /// script
 # dependencies = ["fonttools", "brotli"]
 # ///
 
 from base64 import b64encode
+from collections import defaultdict
 from functools import cache
 from html import escape
 from io import BytesIO
-from math import hypot
 from pathlib import Path
 from random import Random
 from xml.etree import ElementTree
@@ -32,121 +32,67 @@ FONT = OUT / "fonts" / "mona-sans-latin-wdth-normal-BMVx8nn_.woff2"
 
 THEMES = {
     "light": {
-        "fog": "#edf0f4", "fog-2": "#e2e6ed", "ink": "#131a33", "graphite": "#5b6380",
-        "accent": "#2d5bff", "accent-soft": "#2d5bff1f", "hairline": "#131a3324",
-        "cat-1": "#43a047", "cat-2": "#ff7a1a", "cat-3": "#00a38c",
-        "cat-4": "#d3338a", "cat-5": "#e8a900", "cat-6": "#7b4dff",
+        "ink": "#131a33", "graphite": "#5b6380", "hairline": "#d1d9e0", "accent": "#2d5bff",
+        "pink": "#d3338a", "teal": "#00a38c", "orange": "#ff7a1a", "green": "#43a047", "violet": "#7b4dff",
     },
     "dark": {
-        "fog": "#0c1020", "fog-2": "#171c2e", "ink": "#dde2ec", "graphite": "#8a93b0",
-        "accent": "#6486ff", "accent-soft": "#6486ff29", "hairline": "#dde2ec24",
-        "cat-1": "#5cbf60", "cat-2": "#ff8b3d", "cat-3": "#1ec4a6",
-        "cat-4": "#f062ac", "cat-5": "#f2bc2e", "cat-6": "#a383ff",
+        "ink": "#dde2ec", "graphite": "#8a93b0", "hairline": "#30363d", "accent": "#6486ff",
+        "pink": "#f062ac", "teal": "#1ec4a6", "orange": "#ff8b3d", "green": "#5cbf60", "violet": "#a383ff",
     },
 }
 
 COMMON_CSS = """
-:root {
-  --ease-out: cubic-bezier(.16,1,.3,1);
-  --ease-in-out: cubic-bezier(.65,0,.35,1);
-}
 text {
   fill: var(--ink);
-  font-family: "Mona Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  font-weight: 450;
+  font-family: "Mona Sans", system-ui, sans-serif;
+  font-weight: 400;
 }
 .muted { fill: var(--graphite); }
 .accent { fill: var(--accent); }
-.medium { font-weight: 600; }
-.eyebrow { font-weight: 625; letter-spacing: .08em; }
-.display { font-weight: 750; font-stretch: 118%; letter-spacing: -.04em; }
-.number { font-weight: 700; font-stretch: 115%; letter-spacing: -.035em; }
+.medium { font-weight: 500; }
+.semibold { font-weight: 600; }
 .tabular { font-variant-numeric: tabular-nums; }
-.panel { fill: var(--fog); stroke: var(--hairline); }
-.well { fill: var(--fog-2); }
-.line {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.hairline { stroke: var(--hairline); }
-.graphite-line { stroke: var(--graphite); }
-.dot { fill: var(--accent); }
-.rise { animation: rise .55s var(--ease-out) var(--delay, 0s) both; }
-.fade { animation: fade .35s var(--ease-out) var(--delay, 0s) both; }
-.draw {
-  stroke-dasharray: 1;
-  animation: draw .52s var(--ease-out) var(--delay, 0s) both;
-}
-@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
-@keyframes fade { from { opacity: 0; } }
-@keyframes draw { from { stroke-dashoffset: 1; opacity: 0; } }
 """
 
 BANNER_CSS = """
-.field-dot { animation: fade .23s var(--ease-out) var(--delay) both; }
-.halo-text {
-  paint-order: stroke;
-  stroke: var(--fog);
-  stroke-width: 4;
-  stroke-linejoin: round;
+.name {
+  font-weight: 700;
+  font-stretch: 125%;
+  letter-spacing: -.035em;
 }
-.query, .neighbor, .ripple {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-.query { animation: scale-in .58s var(--ease-out) 1s both; }
-.neighbor { animation: highlight .36s var(--ease-out) var(--delay) both; }
-.ripple {
-  fill: none;
-  stroke: var(--accent-soft);
-  stroke-width: 3;
-  opacity: 0;
-}
-.first-ripple { animation: ripple 1s var(--ease-out) 1s both; }
-.echo { animation: echo 7s var(--ease-in-out) 3.4s infinite; }
-@keyframes scale-in { from { opacity: 0; transform: scale(.28); } }
-@keyframes highlight { from { fill: var(--graphite); transform: scale(.55); } }
-@keyframes ripple {
-  0% { opacity: 0; transform: scale(.1); }
-  12% { opacity: 1; }
-  100% { opacity: 0; transform: scale(1); }
-}
-@keyframes echo {
-  0%, 20% { opacity: 0; transform: scale(.1); }
-  25% { opacity: 1; }
-  52%, 100% { opacity: 0; transform: scale(1); }
-}
-"""
+.intro { animation: rise .85s cubic-bezier(.16,1,.3,1) both; }
+.cloud { animation: fade 1s ease-out both; }
+.lens-x { animation: drift-x 18s ease-in-out infinite; }
+.lens-y { animation: drift-y 18s ease-in-out infinite; }
 
-CARD_CSS = """
-.card-title { font-weight: 650; font-stretch: 105%; letter-spacing: -.025em; }
-.card-copy { font-stretch: 88%; }
-.total { stroke-width: 3; }
-.bar { stroke-width: 5; }
-.usage-bar { stroke: var(--bar-color); }
+@keyframes rise { from { opacity: 0; transform: translateY(7px); } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes drift-x {
+  25% { transform: translateX(-82px); }
+  75% { transform: translateX(92px); }
+}
+@keyframes drift-y {
+  14% { transform: translateY(-17px); }
+  62% { transform: translateY(23px); }
+  89% { transform: translateY(-13px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro, .cloud, .lens-x, .lens-y { animation: none; }
+}
 """
 
 IMPACT_CSS = """
-.impact-heading, .impact-detail { font-stretch: 92%; }
-"""
-
-REDUCED_MOTION = """
-@media (prefers-reduced-motion: reduce) {
-  * { animation: none !important; }
+.metric {
+  font-weight: 600;
+  font-stretch: 110%;
+  letter-spacing: -.025em;
 }
 """
-
-
-def esc(value: object) -> str:
-    return escape(str(value), quote=True)
 
 
 @cache
 def embedded_font(characters: str) -> str:
-    # Keep the original names and both axes in these document-embedded subsets.
     options = subset.Options()
     options.layout_features = ["ccmp", "locl", "liga", "tnum"]
     # Preserve copyright, license, and the names used by the variation axes.
@@ -161,409 +107,282 @@ def embedded_font(characters: str) -> str:
     return b64encode(data.getvalue()).decode("ascii")
 
 
-def svg_doc(title: str, width: int, height: int, theme: dict[str, str], css: str, body: str) -> str:
-    # Derive the subset from what the figure actually draws, including nested tspans.
+def svg_doc(title: str, width: int, height: int, theme: dict[str, str], body: str, css: str = "") -> str:
     document = ElementTree.fromstring(f"<g>{body}</g>")
-    text = "".join("".join(node.itertext()) for node in document.iter("text"))
-    face = embedded_font("".join(sorted(set(text))))
+    characters = {character for node in document.iter("text") for character in "".join(node.itertext())}
+    face = embedded_font("".join(sorted(characters)))
     tokens = "\n".join(f"  --{key}: {value};" for key, value in theme.items())
     styles = (
         '@font-face {\n  font-family: "Mona Sans";\n'
         f'  src: url("data:font/woff2;base64,{face}") format("woff2");\n'
         '  font-weight: 200 900;\n  font-stretch: 75% 125%;\n}\n'
         f":root {{\n{tokens}\n}}\n"
-        + COMMON_CSS + css + REDUCED_MOTION
+        + COMMON_CSS + css
     )
     return (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
         f'viewBox="0 0 {width} {height}" role="img" aria-labelledby="title">\n'
-        f'<title id="title">{esc(title)}</title>\n'
+        f'<title id="title">{escape(title)}</title>\n'
         f"<style>\n{styles}</style>\n{body}\n</svg>\n"
     )
 
 
-def label(x: int, y: int, value: str, size: int, classes: str = "") -> str:
-    return f'<text x="{x}" y="{y}" font-size="{size}" class="{classes}">{esc(value)}</text>'
-
-
-def panel(width: int, height: int) -> str:
-    return f'<rect class="panel" x=".5" y=".5" width="{width - 1}" height="{height - 1}" rx="12"/>'
-
-
-def appear(content: str, delay: float, motion: str = "fade") -> str:
-    return f'<g class="{motion}" style="--delay:{delay:.2f}s">{content}</g>'
-
-
-def draw(path: str, delay: float, classes: str = "", attrs: str = "") -> str:
+def label(
+    x: float, y: float, value: str, size: float, classes: str = "", anchor: str = "start",
+) -> str:
     return (
-        f'<path class="line draw {classes}" d="{path}" pathLength="1" '
-        f'style="--delay:{delay:.2f}s" {attrs}/>'
+        f'<text x="{x:g}" y="{y:g}" font-size="{size:g}" class="{classes}" text-anchor="{anchor}">'
+        f'{escape(value)}</text>'
     )
 
 
-def dot(x: float, y: float, radius: float = 3, classes: str = "dot") -> str:
-    return f'<circle class="{classes}" cx="{x:g}" cy="{y:g}" r="{radius:g}"/>'
+def line(path: str, colour: str = "hairline", width: float = 1, opacity: float = 1) -> str:
+    return (
+        f'<path d="{path}" fill="none" stroke="var(--{colour})" stroke-width="{width:g}" '
+        f'stroke-linecap="round" stroke-linejoin="round" opacity="{opacity:g}"/>'
+    )
 
 
-QUERY = (720, 170)
-NEIGHBOR_RADIUS = 124
-# In rank order by distance. Labels point outward from each edge.
-NEIGHBORS = (
-    (751, 133, "retrieval", 763, 128, "start"),
-    (657, 148, "multi-agent", 645, 143, "end"),
-    (782, 219, "evals", 796, 225, "start"),
-    (692, 262, "embeddings", 680, 277, "end"),
-    (628, 206, "pipelines", 616, 212, "end"),
-    (775, 64, "pricing", 788, 65, "start"),
-)
+def arrow(x: int, y: int, length: int) -> str:
+    tip = x + length
+    return line(f"M {x} {y} H {tip} m -4 -4 l 4 4 -4 4", "graphite", 1.15)
+
+
+# Gaussian components (point count, centre, spread, and tint).
 CLUSTERS = (
-    (849, 94, 49, 37, "cat-3"),
-    (914, 214, 40, 47, "cat-6"),
-    (791, 291, 60, 29, "cat-2"),
-    (545, 105, 48, 43, "cat-1"),
+    (620, 745, 146, 76, 33, "ink"),
+    (145, 744, 148, 99, 47, "graphite"),
+    (104, 650, 143, 34, 25, "pink"),
+    (103, 712, 149, 37, 23, "teal"),
+    (93, 774, 126, 34, 24, "orange"),
+    (101, 833, 161, 36, 29, "green"),
+    (25, 768, 174, 45, 28, "violet"),
 )
 
 
-def point_field() -> str:
-    """Place a seeded, minimum-distance field around the six highlighted points."""
+@cache
+def point_cloud() -> tuple[str, str]:
     rng = Random(527)
-    points = [(x, y) for x, y, *_ in NEIGHBORS]
-    dots = []
+    quiet = defaultdict(list)
+    lit = defaultdict(list)
 
-    # Reserve the term labels and the caption, including space for their text halos.
-    text_bounds = (
-        (758, 111, 856, 133), (539, 126, 650, 148), (791, 208, 864, 230),
-        (560, 260, 685, 282), (516, 195, 621, 217), (783, 48, 877, 70),
-        (856, 309, 968, 331),
-    )
-    for count, cluster in [(28, cluster) for cluster in CLUSTERS] + [(64, None)]:
+    for count, cx, cy, spread_x, spread_y, colour in CLUSTERS:
+        neutral = colour in ("ink", "graphite")
+        opacities = (.22, .32, .44, .56) if neutral else (.28, .38, .50, .62)
         for _ in range(count):
-            for _ in range(2000):
-                if cluster:
-                    cx, cy, spread_x, spread_y, colour = cluster
-                    x = round(rng.gauss(cx, spread_x), 1)
-                    y = round(rng.gauss(cy, spread_y), 1)
-                else:
-                    x = round(rng.uniform(442, 972), 1)
-                    y = round(rng.uniform(25, 334), 1)
-                    colour = "ink"
-                if not (442 <= x <= 972 and 25 <= y <= 334):
-                    continue
-                if hypot(x - QUERY[0], y - QUERY[1]) <= NEIGHBOR_RADIUS + 4:
-                    continue
-                if any(left <= x <= right and top <= y <= bottom for left, top, right, bottom in text_bounds):
-                    continue
-                if any(hypot(x - px, y - py) < 11 for px, py in points):
-                    continue
-                break
-            else:
-                raise RuntimeError("Could not fit the banner point field.")
+            while True:
+                x = rng.gauss(cx, spread_x)
+                y = rng.gauss(cy, spread_y) + (x - cx) * .08
+                if 492 < x < 978 and 25 < y < 274:
+                    break
+            opacity = rng.choice(opacities)
+            if ((x - 745) / 187) ** 2 + ((y - 149) / 88) ** 2 > 1:
+                opacity *= .68
+            radius = rng.triangular(.6, 1.7, 1.06)
+            position = f'<circle cx="{x:.1f}" cy="{y:.1f}"'
+            quiet[colour, round(opacity, 2)].append(f'{position} r="{radius:.2f}"/>')
+            lit["accent" if neutral else colour, 1].append(f'{position} r="{radius * 1.4:.2f}"/>')
 
-            points.append((x, y))
-            fade = min(1, (x - 430) / 145)
-            opacity = rng.uniform(.25, .47) * fade if cluster else rng.uniform(.16, .33) * fade
-            radius = rng.uniform(1.15, 2.6)
-            delay = rng.uniform(0, .67)
-            dots.append(
-                f'<circle class="field-dot" cx="{x}" cy="{y}" r="{radius:.2f}" '
-                f'fill="var(--{colour})" opacity="{opacity:.2f}" style="--delay:{delay:.2f}s"/>'
-            )
-    return "\n".join(dots)
+    def layers(groups: dict[tuple[str, float], list[str]]) -> str:
+        return "\n".join(
+            f'<g fill="var(--{colour})" fill-opacity="{opacity:g}">\n' + "\n".join(dots) + "\n</g>"
+            for (colour, opacity), dots in groups.items()
+        )
+
+    return layers(quiet), layers(lit)
 
 
 def banner(theme: dict[str, str]) -> str:
-    qx, qy = QUERY
-    radius = NEIGHBOR_RADIUS
-    boundary = (
-        f'<circle cx="{qx}" cy="{qy}" r="{radius}" fill="none" stroke="var(--hairline)" '
-        'stroke-dasharray="4 5" stroke-width="1.35"/>'
-    )
-    ripples = [
-        f'<circle class="ripple {kind}" cx="{qx}" cy="{qy}" r="{radius}"/>'
-        for kind in ("first-ripple", "echo")
-    ]
-    edges = []
-    neighbors = []
-    terms = []
-    for index, (x, y, term, text_x, text_y, anchor) in enumerate(NEIGHBORS):
-        delay = 1.30 + index * .12
-        edges.append(draw(f"M {qx} {qy} L {x} {y}", delay, attrs='opacity=".68"'))
-        neighbors.append(appear(
-            f'<circle class="dot neighbor" cx="{x}" cy="{y}" r="4.5" '
-            f'style="--delay:{delay + .24:.2f}s"/>',
-            .32 + index * .07,
-        ))
-        terms.append(appear(
-            f'<text x="{text_x}" y="{text_y}" text-anchor="{anchor}" font-size="15" class="halo-text medium">'
-            f'<tspan class="muted tabular">{index + 1:02}</tspan><tspan dx="2"> {esc(term)}</tspan></text>',
-            delay + .34,
-        ))
-
-    query = (
-        f'<g class="query"><circle cx="{qx}" cy="{qy}" r="15" fill="var(--accent-soft)"/>'
-        f'{dot(qx, qy, 6.5)}</g>'
-    )
-    intro = [
-        appear(label(38, 62, "ML ENGINEER II · REVIONICS · BENGALURU", 14, "eyebrow muted"), .50, "rise"),
-        appear(label(35, 141, "Nehul", 73, "display"), .59, "rise"),
-        appear(label(35, 215, "Bhatnagar", 73, "display"), .68, "rise"),
-        appear(label(38, 258, "LLM systems that hold up in production.", 21, "muted"), .77, "rise"),
-        appear(label(38, 322, "nehul.pages.dev", 15, "accent medium"), .86, "rise"),
-    ]
-    caption = appear(
-        '<text x="963" y="322" text-anchor="end" font-size="14" class="muted halo-text tabular">'
-        'k = 6 · cosine</text>',
-        1.66,
-    )
-    body = "\n".join([
-        panel(1000, 360), point_field(), appear(boundary, 1.10), *ripples,
-        *edges, *neighbors, query, *terms, caption, *intro,
+    quiet, lit = point_cloud()
+    mask = """
+<defs>
+  <filter id="lens-feather" x="-50%" y="-50%" width="200%" height="200%">
+    <feGaussianBlur stdDeviation="11"/>
+  </filter>
+  <filter id="lens-glow" x="-250%" y="-250%" width="600%" height="600%">
+    <feGaussianBlur stdDeviation="22"/>
+  </filter>
+  <mask id="lens" mask-type="alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="300">
+    <g class="lens-x"><g class="lens-y">
+      <circle cx="745" cy="143" r="39" fill="white" filter="url(#lens-feather)"/>
+    </g></g>
+  </mask>
+</defs>"""
+    glow = """
+<g class="lens-x"><g class="lens-y">
+  <circle cx="745" cy="143" r="27" fill="var(--accent)" opacity=".09" filter="url(#lens-glow)"/>
+</g></g>"""
+    intro = "\n".join([
+        '<g class="intro">',
+        label(0, 108, "Nehul", 72, "name"),
+        label(0, 179, "Bhatnagar", 72, "name"),
+        "</g>",
+        label(2, 225, "I build LLM systems that hold up in production.", 19, "muted"),
     ])
-    title = "Nehul Bhatnagar, ML Engineer II at Revionics, alongside a six-neighbor embedding plot"
-    return svg_doc(title, 1000, 360, theme, BANNER_CSS, body)
-
-
-def document_retrieval() -> str:
-    lines = [
-        draw(f"M 9 20 C 23 20 25 {y} 40 {y}", .16 + index * .08)
-        for index, y in enumerate((6, 20, 34))
-    ]
-    docs = [
-        appear(
-            f'<rect x="41" y="{y - 5}" width="19" height="10" rx="3" fill="var(--accent-soft)"/>'
-            f'<path d="M 46 {y} h 9" class="line" style="stroke-width:1"/>',
-            .28 + index * .08,
-        )
-        for index, y in enumerate((6, 20, 34))
-    ]
-    return "".join([*lines, dot(7, 20, 4), *docs])
-
-
-def cluster_hulls() -> str:
-    hulls = (
-        '<path d="M 3 21 Q 2 7 16 6 Q 29 3 34 16 Q 37 27 26 33 Q 8 39 3 21 Z" '
-        'fill="var(--accent-soft)"/>'
-        '<path d="M 38 16 Q 40 7 51 8 Q 65 7 64 20 Q 66 31 52 34 Q 39 35 37 24 Z" '
-        'fill="var(--accent-soft)"/>'
-    )
-    coordinates = ((10, 18), (17, 11), (24, 15), (28, 24), (16, 27),
-                   (43, 23), (48, 14), (55, 16), (59, 25), (50, 29))
-    return appear(hulls, .14) + "".join(
-        appear(dot(x, y, 2), .22 + index * .035) for index, (x, y) in enumerate(coordinates)
-    )
-
-
-def convergence() -> str:
-    lines = [
-        draw(f"M 6 {y} C 26 {y} 31 20 55 20", .13 + index * .07)
-        for index, y in enumerate((4, 12, 20, 28, 36))
-    ]
-    return "".join(lines) + appear(dot(57, 20, 4.5), .48)
-
-
-def parallel_lanes() -> str:
-    segments = ((4, 19, 34, 49), (10, 25, 40, 55), (3, 18, 33, 48), (9, 24, 39, 54))
-    return "".join(
-        draw(f"M {x} {7 + row * 9} h 8", .12 + row * .07 + index * .049)
-        for row, xs in enumerate(segments) for index, x in enumerate(xs)
-    )
+    body = "\n".join([
+        mask, '<g class="cloud">', glow, quiet, f'<g mask="url(#lens)">{lit}</g>', "</g>", intro,
+    ])
+    return svg_doc("Nehul Bhatnagar. I build LLM systems that hold up in production.", 1000, 300, theme,
+                   body, BANNER_CSS)
 
 
 def impact(theme: dict[str, str]) -> str:
-    columns = (
-        (("DOCS THAT ANSWER BACK",), "70%", "fewer how-to support tickets",
-         "client-facing RAG assistant", document_retrieval()),
-        (("WHICH PRODUCTS", "BELONG TOGETHER?"), "$1.3M", "ARR secured across 3 clients",
-         "Siamese network · FAISS · Leiden", cluster_hulls()),
-        (("WHAT THE ORCHESTRATOR", "SAVED"), "75%", "lower AI-tool spend",
-         "about $90K a year, projected", convergence()),
-        (("TRADES AND TWEETS",), "7×", "faster Kafka trade-data job",
-         "from 14 hours to under 2", parallel_lanes()),
+    metrics = (
+        ("70%", "fewer how-to tickets", "RAG assistant"),
+        ("$1.3M", "ARR across 3 clients", "product matching engine"),
+        ("75%", "lower AI-tool spend", "agent orchestrator"),
+        ("7×", "faster Kafka pipeline", "14 hours to under 2"),
     )
-    pieces = [panel(1000, 260)]
-    pieces.extend(f'<path d="M {x} 25 V 235" class="line hairline" style="stroke-width:1"/>'
-                  for x in (250, 500, 750))
-    for index, (heading, number, result, detail, diagram) in enumerate(columns):
-        x = index * 250 + 22
-        headings = [
-            label(0, 100 + row * 18, line, 14, "muted eyebrow impact-heading")
-            for row, line in enumerate(heading)
-        ]
-        detail_style = "muted impact-detail"
-        column_body = "\n".join([
-            f'<g transform="translate(0 29)">{diagram}</g>',
-            *headings,
-            label(-2, 180, number, 53, "number tabular"),
-            label(0, 209, result, 15, "medium"),
-            label(0, 232, detail, 14, detail_style),
+    pieces = []
+    for index, (value, result, context) in enumerate(metrics):
+        x = index * 250 + 2
+        pieces.extend([
+            label(x, 49, value, 40, "metric tabular"),
+            label(x, 76, result, 15, "muted"),
+            label(x, 96, context, 15, "muted"),
         ])
-        pieces.append(f'<g transform="translate({x} 0)">{appear(column_body, .14 + index * .13, "rise")}</g>')
-    return svg_doc("Impact across support, product matching, AI tool spend, and trade data", 1000, 260,
-                   theme, IMPACT_CSS, "\n".join(pieces))
+    return svg_doc("Impact across support, product matching, AI tool spend, and trade data", 1000, 120, theme,
+                   "\n".join(pieces), IMPACT_CSS)
 
 
 def groupbasket_figure() -> str:
+    messages = (
+        ("R", "atta and coke zero", "teal", 119, 181),
+        ("A", "ek doodh bhi mangwa lena", "violet", 157, 236),
+        ("N", "eggs too, shared", "orange", 195, 167),
+    )
     pieces = []
-    for index, y in enumerate((24, 51, 78)):
-        delay = .25 + index * .09
-        bubble = (
-            f'<path d="M 28 {y - 8} h 23 a 4 4 0 0 1 4 4 v 8 a 4 4 0 0 1 -4 4 H 33 '
-            f'l -5 4 v -4 a 4 4 0 0 1 -4 -4 v -8 a 4 4 0 0 1 4 -4 Z" '
-            'fill="var(--fog)" stroke="var(--hairline)"/>'
-            f'<path d="M 31 {y} h 16" class="line graphite-line" opacity=".65"/>'
-        )
+    for initial, text, colour, y, end in messages:
         pieces.extend([
-            appear(bubble, delay),
-            draw(f"M 62 {y} C 85 {y} 89 51 113 51", delay + .16, "graphite-line", 'opacity=".62"'),
+            f'<circle cx="34" cy="{y}" r="10" fill="none" stroke="var(--{colour})" stroke-opacity=".48"/>',
+            label(34, y + 5, initial, 14.25, "muted medium", "middle"),
+            label(48, y + 5, text, 14.5),
+            f'<circle cx="{end}" cy="{y}" r="1.6" fill="var(--{colour})"/>',
+            line(f"M {end} {y} C {end + 26} {y} 225 157 247 157", colour, 1.15, .7),
         ])
-    pieces.append(appear(
-        '<circle cx="137" cy="51" r="20" fill="var(--accent-soft)"/>'
-        '<path d="M 126 48 H 148 L 145 59 H 129 Z M 131 48 L 135 42 M 139 42 L 143 48 '
-        'M 134 52 v 3 M 140 52 v 3" class="line"/>',
-        .59,
-    ))
     pieces.extend([
-        draw("M 158 51 C 177 51 175 37 195 37", .62, "graphite-line", 'opacity=".62"'),
-        draw("M 158 51 C 177 51 175 75 195 75", .70),
-        appear(label(204, 29, "Instamart", 15, "muted"), .72),
-        appear(label(204, 67, "Zepto", 15, "accent medium"), .80),
-        draw("M 204 37 H 356", .73, "graphite-line", 'opacity=".65"'),
-        draw("M 204 75 H 324", .81, "total"),
-        draw("M 334 75 C 370 75 378 51 407 51 H 421 M 421 51 L 439 37 M 421 51 L 439 65",
-             .95),
-        appear(dot(440, 37) + dot(440, 65), 1.15),
+        label(256, 162, "1 cart · 4 items", 14.5, "medium tabular"),
+        line("M 360 157 C 373 157 372 128 383 128"),
+        line("M 360 157 H 383", "teal", 1.15, .72),
+        label(389, 133, "Instamart ₹471", 14.5, "muted tabular"),
+        label(389, 162, "Zepto ₹438", 14.5, "medium tabular"),
+        line("M 473 156 l 3 3 5 -6", "teal", 1.65),
+        label(389, 197, "split", 14.5, "muted"),
+        arrow(421, 192, 10),
+        label(438, 197, "Splitwise", 14.5, "muted"),
     ])
     return "\n".join(pieces)
 
 
 def focusnotes_figure() -> str:
-    selected = appear(
-        '<rect x="20" y="40" width="143" height="21" rx="5" fill="var(--accent-soft)"/>'
-        '<path d="M 29 51 H 152" class="line"/>',
-        .37,
+    source = (
+        (117, 150, "hairline", .85),
+        (138, 173, "accent", .38),
+        (156, 118, "accent", .38),
+        (177, 156, "hairline", .85),
+        (198, 91, "hairline", .85),
     )
-    source = [
-        draw(f"M 29 {y} h {width}", .22 + index * .08, "graphite-line", 'opacity=".55"')
-        for index, (y, width) in enumerate(((24, 148), (33, 114), (69, 135), (79, 88)))
+    pieces = [
+        line(f"M 34 {y} h {width}", colour, 4.5, opacity)
+        for y, width, colour, opacity in source
     ]
-    flow = draw("M 186 51 H 261 M 253 45 L 261 51 L 253 57", .55)
-    note = appear(
-        '<rect x="281.5" y="13.5" width="166" height="75" rx="8" fill="var(--fog)" stroke="var(--hairline)"/>',
-        .65,
-    )
-    heading = appear(label(296, 43, "#", 19, "accent medium"), .78)
-    lines = [
-        draw("M 315 37 H 398", .79),
-        draw("M 297 55 H 429", .90, "graphite-line", 'opacity=".58"'),
-        draw("M 297 65 H 415", .97, "graphite-line", 'opacity=".58"'),
-        draw("M 297 75 H 379", 1.04, "graphite-line", 'opacity=".58"'),
-    ]
-    return "\n".join([selected, *source, flow, note, heading, *lines])
-
-
-def dashboard_figure() -> str:
-    rows = (("Claude Code", 149, "cat-3"), ("Codex", 110, "cat-6"), ("Antigravity", 78, "cat-2"))
-    pieces = []
-    for index, (name, width, colour) in enumerate(rows):
-        y = 24 + index * 27
-        delay = .26 + index * .11
-        pieces.extend([
-            appear(label(22, y + 5, name, 15, "muted"), delay),
-            f'<path d="M 132 {y} h 151" class="line hairline bar"/>',
-            f'<g style="--bar-color:var(--{colour})">'
-            f'{draw(f"M 132 {y} h {width}", delay + .10, "bar usage-bar")}</g>',
-        ])
     pieces.extend([
-        '<path d="M 313 21 V 81 M 328 77 H 449" class="line hairline"/>',
-        draw("M 328 69 L 342 57 L 356 62 L 371 43 L 385 52 L 400 37 L 414 42 L 428 29 L 445 32", .65),
-        appear(dot(445, 32), 1.05),
+        line("M 25 132 v 30", "accent", 1.65, .78),
+        arrow(229, 149, 31),
+        label(291, 122, "inbox.md", 16, "medium"),
+        label(291, 152, "- selected quote", 14.5),
+        label(291, 175, "- OCR", 14.5),
+        arrow(339, 170, 11),
+        label(357, 175, "text", 14.5),
+        label(291, 199, "#reading", 14.5, "accent"),
     ])
     return "\n".join(pieces)
 
 
+def dashboard_figure() -> str:
+    heights = (18, 27, 22, 34, 29, 41, 35, 47, 40, 49, 44, 55, 48, 59)
+    pieces = [
+        label(24, 130, "Tokens", 14.5, "muted"),
+        label(24, 169, "12,847,391", 30, "medium tabular"),
+        label(24, 195, "this month", 14.5, "muted"),
+        line("M 280 185.5 H 496"),
+        label(280, 208, "cache hit 91%", 14.5, "muted tabular"),
+    ]
+    for index, height in enumerate(heights):
+        x = 284 + index * 16
+        pieces.append(line(f"M {x} 183 v {-height * 1.15:.2f}", "accent", 5.5, .64))
+    return "\n".join(pieces)
+
+
 def quorum_figure() -> str:
-    links = []
-    models = []
-    for index, y in enumerate((19, 35, 51, 67, 83)):
-        delay = .31 + index * .07
-        links.extend([
-            draw(f"M 76 51 C 116 51 119 {y} 168 {y}", delay, "graphite-line", 'opacity=".62"'),
-            draw(f"M 178 {y} C 224 {y} 226 51 271 51", delay + .24, attrs='opacity=".68"'),
+    pieces = []
+    # The original final bars range from 154 to 166 on a 204-unit track.
+    for index, agreement in enumerate((160, 166, 154, 164, 158)):
+        y = 110 + index * 23
+        pieces.extend([
+            label(24, y + 5, f"m{index + 1}", 14.5, "muted tabular"),
+            line(f"M 58 {y} h 152", width=4.5),
+            line(f"M 58 {y} h {152 * agreement / 204:.2f}", "violet", 4.5, .69),
         ])
-        models.append(appear(dot(173, y, 3.8), delay + .14))
-    prompt = appear(
-        '<rect x="38.5" y="35.5" width="38" height="31" rx="6" fill="var(--fog)" stroke="var(--hairline)"/>'
-        '<path d="M 48 47 h 18 M 48 55 h 12" class="line graphite-line"/>', .24,
-    )
-    answer = appear(
-        '<rect x="270" y="35.5" width="39" height="31" rx="6" fill="var(--fog)" stroke="var(--accent)"/>'
-        '<path d="M 281 47 h 17 M 281 55 h 12" class="line"/>', .75,
-    )
-    agreement = (
-        '<path d="M 346 51 H 445" class="line hairline bar"/>'
-        + draw("M 346 51 H 420", .88, "bar")
-        + appear('<path d="M 428 44 V 58" stroke="var(--cat-2)" stroke-width="2.3" stroke-linecap="round"/>',
-                 1.18)
-    )
-    return "\n".join([*links, *models, prompt, answer, agreement])
+    pieces.extend([
+        '<circle cx="221" cy="179" r="2.75" fill="var(--pink)"/>',
+        label(231, 184, "contradiction", 14.5, "muted"),
+        '<circle cx="437" cy="152" r="34" fill="none" stroke="var(--hairline)" stroke-width="4"/>',
+        '<circle cx="437" cy="152" r="34" pathLength="100" fill="none" stroke="var(--accent)" '
+        'stroke-width="4" stroke-linecap="round" stroke-dasharray="87 13" transform="rotate(-90 437 152)"/>',
+        label(437, 159, "0.87", 22, "medium tabular", "middle"),
+        label(437, 211, "unity score", 14.5, "muted", "middle"),
+    ])
+    return "\n".join(pieces)
 
 
 def status_pill(status: str) -> str:
-    width = {"early access": 106, "open source": 108, "private": 73}[status]
+    width = {"early access": 105, "open source": 106, "private": 70}[status]
     early = status == "early access"
-    fill = "var(--accent-soft)" if early else "none"
-    stroke = "none" if early else "var(--hairline)"
-    text_class = "accent medium" if early else "muted medium"
+    x = 496 - width
+    middle = width - 25
+    path = f"M {x + 12.5:g} 22 h {middle} a 12.5 12.5 0 0 1 0 25 h -{middle} a 12.5 12.5 0 0 1 0 -25 Z"
+    colours = 'fill="var(--accent)" fill-opacity=".075"' if early else 'fill="none" stroke="var(--hairline)"'
     return (
-        f'<rect x="{496 - width}" y="22" width="{width}" height="27" rx="13.5" fill="{fill}" stroke="{stroke}"/>'
-        f'<text x="{496 - width / 2:g}" y="40" text-anchor="middle" font-size="15" class="{text_class}">'
-        f'{esc(status)}</text>'
+        f'<path d="{path}" {colours}/>'
+        + label(496 - width / 2, 39.5, status, 14.25, "accent medium" if early else "muted", "middle")
     )
 
 
-def card(theme: dict[str, str], title: str, status: str, lead: str, detail: tuple[str, str],
-         footer: str, illustration: str, description: str) -> str:
-    copy = [
-        label(24, 45, title, 27, "card-title"),
-        status_pill(status),
-        '<text x="24" y="83" font-size="16" class="card-copy">'
-        f'<tspan class="medium">{esc(lead)}</tspan> {esc(detail[0])}\n'
-        f'<tspan x="24" y="105">{esc(detail[1])}</tspan></text>',
-    ]
+def card(theme: dict[str, str], title: str, status: str, description: str, illustration: str,
+         stack: str, link: str) -> str:
     body = "\n".join([
-        panel(520, 300),
-        appear("\n".join(copy), .13, "rise"),
-        '<rect x="24" y="133" width="472" height="114" rx="8" class="well"/>',
-        f'<g transform="translate(24 139)">{illustration}</g>',
-        appear(label(24, 281, footer, 15, "muted"), .40, "rise"),
+        '<rect x=".5" y=".5" width="519" height="279" rx="6" fill="none" stroke="var(--hairline)"/>',
+        label(24, 43, title, 23, "semibold"),
+        status_pill(status),
+        label(24, 72, description, 16, "muted"),
+        illustration,
+        label(24, 255, stack, 14.25, "muted"),
+        label(496, 255, link, 14.25, "accent", "end"),
     ])
-    return svg_doc(f"{title} — {description}", 520, 300, theme, CARD_CSS, body)
+    return svg_doc(f"{title}, {status}. {description}", 520, 280, theme, body)
 
 
 def main() -> None:
-    cards = (
+    projects = (
         ("groupbasket", "GroupBasket", "early access", "One grocery order for the whole flat.",
-         ("Collects requests on WhatsApp,",
-          "compares Instamart and Zepto carts with fees, posts the split to Splitwise."),
-         "groupbasket.in", groupbasket_figure(), "shared orders, cart comparison, and a split"),
+         groupbasket_figure(), "TypeScript · WhatsApp · Splitwise", "groupbasket.in"),
         ("focusnotes", "focusnotes", "open source", "Take notes without breaking focus.",
-         ("Captures selected text, a screen area",
-          "or a quick note into plain Markdown, with on-device OCR and search."),
-         "Swift · C# · macOS and Windows", focusnotes_figure(), "a selection becomes a Markdown note"),
+         focusnotes_figure(), "Swift · C# · on-device OCR", "focusnotes.pages.dev"),
         ("dashboard", "ai-usage-dashboard", "open source", "Where my AI coding tokens and dollars go.",
-         ("Reads Claude Code,", "Codex and Antigravity logs locally, with no provider API keys."),
-         "Python · local-only", dashboard_figure(), "local AI usage by tool"),
+         dashboard_figure(), "Python · local-only", "repo"),
         ("quorum", "Quorum", "private", "One prompt, five models, one answer.",
-         ("Scores how much the models", "agree, flags contradictions, and writes one consolidated answer."),
-         "Python · built for me and my friends", quorum_figure(),
-         "five responses merge into one answer with an agreement indicator"),
+         quorum_figure(), "Python", "friends only"),
     )
     for name, theme in THEMES.items():
-        figures = {"banner": banner(theme), "impact": impact(theme)}
-        figures.update({f"card-{key}": card(theme, *content) for key, *content in cards})
-        for asset, value in figures.items():
-            (OUT / f"{asset}-{name}.svg").write_text(value, encoding="utf-8", newline="\n")
+        figures = {
+            "banner": banner(theme),
+            "impact": impact(theme),
+            **{f"card-{slug}": card(theme, *project) for slug, *project in projects},
+        }
+        for slug, document in figures.items():
+            (OUT / f"{slug}-{name}.svg").write_text(document, encoding="utf-8")
 
 
 if __name__ == "__main__":
