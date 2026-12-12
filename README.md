@@ -1,42 +1,36 @@
+<p>
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.svg">
-  <img src="assets/banner-light.svg" width="100%" alt="Nehul Bhatnagar. I build LLM systems that hold up in production. Beside the name, a colourful cloud of points drifts like an embedding space, and the points nearest a moving lens light up like neighbours in a vector search.">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/embedding-dark.svg">
+  <img src="assets/embedding-light.svg" width="100%" alt="Nehul Bhatnagar, Machine Learning Engineer II. An illustration of related product embeddings forming clusters.">
 </picture>
+</p>
 
-ML Engineer II at **Revionics**, a Goldman Sachs portfolio company in Bengaluru, where I own five ML, LLM and agentic pricing systems end to end. Co-author of [SocialPulse](https://arxiv.org/abs/2602.07248), ICWSM 2026.
+I build and run five ML systems at **Revionics** in Bengaluru, from models that match related products to AI agents that help retailers set prices.
 
-[Portfolio](https://nehul.pages.dev) · [Résumé](https://nehul.pages.dev/resume/Nehul_Resume.pdf) · [LinkedIn](https://linkedin.com/in/nehulbhatnagar) · [Email](mailto:nbhatnagar3010@gmail.com)
+[Portfolio](https://nehul.pages.dev) &nbsp; / &nbsp; [LinkedIn](https://www.linkedin.com/in/nehulbhatnagar) &nbsp; / &nbsp; [Email](mailto:nbhatnagar3010@gmail.com) &nbsp; / &nbsp; [Paper](https://workshop-proceedings.icwsm.org/abstract.php?id=2026_70)
 
-&nbsp;
+## ML in production
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/impact-dark.svg">
-  <img src="assets/impact-light.svg" width="100%" alt="70 percent fewer how-to support tickets. 1.3 million dollars in ARR across three clients. 75 percent lower AI-tool spend. A Kafka pipeline 7 times faster.">
-</picture>
+**Pricing agents.** I led the technical design of our multi-agent platform and built its workflow engine, guardrails and evaluation harness in FastAPI. I also wrote the metering that lets an agent retry a task without billing the customer twice.
 
-&nbsp;
+**Product matching.** I used a Siamese network to embed product text and numeric features, FAISS to find neighbours and Leiden to cluster them. That cut manual grouping work by **over 80%**.
 
-### Work
+**Retrieval.** I built a RAG assistant that answers questions from product documentation. Customers filed **70% fewer how-to tickets**.
 
-**Revionics** · ML Engineer II · 2023 to now\
-A multi-agent LLM pricing platform, an Agent-to-Agent service on Google ADK, a client-facing RAG assistant and a product matching engine.
+Previously, I built a topic detection pipeline at **Coinbase** that processed 15,000 tweets an hour. At **Goldman Sachs**, I cut a Kafka job from 14 hours to under two.
 
-**Coinbase** · ML Engineering Intern · 2023\
-LLM pipelines that turn 15K+ tweets an hour into crypto market signals.
+## Research and code
 
-**Goldman Sachs** · Summer Analyst · 2022\
-Rewrote a Kafka trade-data job around multiprocessing: 14 hours down to under 2.
+**[SocialPulse](https://github.com/birkelbachs/SocialPulse)**\
+I wrote the NLP modules for comparing discussion topics across subreddits and co-authored the [paper for the SocialLLM workshop at ICWSM 2026](https://workshop-proceedings.icwsm.org/abstract.php?id=2026_70).
 
-<sub>Python · FastAPI · Google ADK · RAG · FAISS · Pinecone · Kubernetes · Kafka · Airflow · GCP</sub>
+**[AI usage dashboard](https://github.com/zerodoxxx/ai-usage-dashboard)**\
+I wanted to know how much of a coding session went to subagents. This reads local Claude Code, Codex and Antigravity logs and estimates the cost at API rates.
 
-&nbsp;
+**[A coding agent in Python](https://github.com/zerodoxxx/my-own-claude-code)**\
+My implementation of the CodeCrafters agent loop. The model can read and write files, run shell commands and use the results to decide what to do next.
 
-### Built after hours
+**Quorum** (private)\
+Five models answer the same question independently. Quorum flags where they disagree before synthesising a reply.
 
-<p><a href="https://groupbasket.in"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/card-groupbasket-dark.svg"><img src="assets/card-groupbasket-light.svg" width="49%" alt="GroupBasket, early access: one grocery order for the whole flat. Requests come in on WhatsApp and the cheapest cart goes out."></picture></a> <a href="https://github.com/zerodoxxx/focusnotes"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/card-focusnotes-dark.svg"><img src="assets/card-focusnotes-light.svg" width="49%" alt="focusnotes, open source: take notes without breaking focus. Text, screenshots and OCR into Markdown."></picture></a></p>
-
-<p><a href="https://github.com/zerodoxxx/ai-usage-dashboard"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/card-dashboard-dark.svg"><img src="assets/card-dashboard-light.svg" width="49%" alt="ai-usage-dashboard, open source: where my AI coding tokens and dollars go, read locally from agent logs."></picture></a> <picture><source media="(prefers-color-scheme: dark)" srcset="assets/card-quorum-dark.svg"><img src="assets/card-quorum-light.svg" width="49%" alt="Quorum, private: one prompt, five models, one answer, with an agreement score."></picture></p>
-
-&nbsp;
-
-<sub>Hiring an ML engineer, or stuck on a production LLM problem? [Tell me what you're shipping](mailto:nbhatnagar3010@gmail.com).</sub>
+I also built [focusnotes](https://focusnotes.pages.dev) for capturing text into local Markdown files and [GroupBasket](https://groupbasket.in) for ordering groceries with flatmates on WhatsApp.
